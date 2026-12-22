@@ -1,0 +1,22 @@
+:root{color-scheme:dark;--bg:#0f0e15;--card:#1b1926;--hot:#ff5a36;--line:#35324a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f4f1ff;font:16px/1.5 system-ui,sans-serif}
+h1,h2,nav b{font-weight:900;letter-spacing:-.02em;line-height:1.2}
+h1 span,b span,a{color:var(--hot)}
+nav,main{max-width:760px;margin:auto;padding:16px}
+nav{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+nav b{margin-right:auto}nav a{text-decoration:none}nav a.active{border-bottom:2px solid}
+button{background:var(--hot);color:#140704;border:0;border-radius:8px;padding:8px 14px;margin:4px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5}
+.center{min-height:80vh;display:grid;place-content:center;justify-items:center;text-align:center;padding:16px}
+.card,.ranking a{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;display:flex;gap:14px;align-items:center}
+.card p{margin:2px 0;overflow-wrap:anywhere}.card>strong{font-size:1.4rem;color:var(--hot)}
+.hero,form.card{flex-direction:column;align-items:stretch;text-align:center}
+form{text-align:left!important}label{display:grid;gap:4px}
+input,select,textarea{font:inherit;width:100%;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;accent-color:var(--hot)}
+.ranking{list-style:none;padding:0}.ranking a{color:inherit;text-decoration:none;transition:transform .15s}.ranking a:hover{transform:translateY(-2px)}
+.ranking strong{font-size:1.5rem}.name{flex:1;min-width:0;overflow-wrap:anywhere}
+.p1 a{border:2px solid gold;padding-block:24px}.p2 a{border-color:silver}.p3 a{border-color:#cd7f32}
+.avatar{width:44px;height:44px;flex:none;border-radius:50%;background:var(--line);display:grid;place-items:center;object-fit:cover}
+.meter{width:220px;max-width:100%;margin:auto}.meter path{fill:none;stroke:var(--line);stroke-width:10;stroke-linecap:round}
+.meter .fill{stroke:var(--hot);transition:stroke-dasharray .6s}.meter text{fill:#fff;font-size:24px;font-weight:900;text-anchor:middle}
