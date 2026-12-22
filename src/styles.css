@@ -20,3 +20,6 @@ input,select,textarea{font:inherit;width:100%;background:var(--bg);color:inherit
 .avatar{width:44px;height:44px;flex:none;border-radius:50%;background:var(--line);display:grid;place-items:center;object-fit:cover}
 .meter{width:220px;max-width:100%;margin:auto}.meter path{fill:none;stroke:var(--line);stroke-width:10;stroke-linecap:round}
 .meter .fill{stroke:var(--hot);transition:stroke-dasharray .6s}.meter text{fill:#fff;font-size:24px;font-weight:900;text-anchor:middle}
+.post{flex-direction:column;align-items:stretch}.row{display:flex;gap:12px;align-items:center}
+.photo{display:block;max-width:100%;max-height:360px;border-radius:10px;margin:6px 0}
+button.ghost{background:var(--line);color:#f4f1ff}select.small{width:auto}

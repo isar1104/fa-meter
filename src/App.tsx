@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
-import { supabase, type Data, type Entry, type Member } from './lib'
+import { supabase, type Data, type Entry, type Member, type Report } from './lib'
 import Dashboard from './pages/Dashboard'
 import Leaderboard from './pages/Leaderboard'
 import Profile from './pages/Profile'
 import Admin from './pages/Admin'
+import Reports from './pages/Reports'
 
 const login = () => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } })
 const logout = () => supabase.auth.signOut()
@@ -28,16 +29,17 @@ export default function App() {
     if (!uid) return
     setError('')
     const joined = await supabase.rpc('join_group')
-    const [board, fas, mine] = await Promise.all([
+    const [board, fas, mine, posts] = await Promise.all([
       supabase.from('leaderboard').select('*').order('position').order('full_name'),
       supabase.from('fa_entries').select('*').order('incident_date', { ascending: false }).order('created_at', { ascending: false }),
       supabase.from('profiles').select('role').eq('id', uid).maybeSingle(),
+      supabase.from('reports').select('*, votes(*)').order('created_at', { ascending: false }),
     ])
-    const failed = joined.error ?? board.error ?? fas.error ?? mine.error
+    const failed = joined.error ?? board.error ?? fas.error ?? mine.error ?? posts.error
     if (failed) return setError(failed.message)
     const me = (board.data as Member[]).find(m => m.id === uid)
     if (!me) return setError('Could not create your profile. Try again.')
-    setData({ me, isAdmin: mine.data?.role === 'admin', members: board.data as Member[], entries: fas.data as Entry[] })
+    setData({ me, isAdmin: mine.data?.role === 'admin', members: board.data as Member[], entries: fas.data as Entry[], reports: posts.data as Report[] })
   }, [uid])
 
   // refetch on login and on every page change, so scores stay fresh
@@ -51,13 +53,14 @@ export default function App() {
 
   return <>
     <nav><b>FA<span>METER</span></b>
-      <NavLink to="/">Home</NavLink><NavLink to="/leaderboard">Leaderboard</NavLink>
+      <NavLink to="/">Home</NavLink><NavLink to="/leaderboard">Leaderboard</NavLink><NavLink to="/reports">Reports</NavLink>
       {data.isAdmin && <NavLink to="/admin">Register an FA</NavLink>}
       <button onClick={logout}>Log out</button></nav>
     <main><Routes>
       <Route path="/" element={<Dashboard {...all} />} />
       <Route path="/leaderboard" element={<Leaderboard {...all} />} />
       <Route path="/members/:id" element={<Profile {...all} />} />
+      <Route path="/reports" element={<Reports {...all} />} />
       <Route path="/admin" element={data.isAdmin ? <Admin {...all} /> : <p>Admins only.</p>} />
       <Route path="*" element={<p>Page not found.</p>} />
     </Routes></main>

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { upload } from '../images'
 import { supabase, type Data, type Entry } from '../lib'
 
 const today = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD, local time
@@ -9,13 +10,17 @@ export default function Admin({ members, entries, reload }: Data) {
   const [editing, setEditing] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
-  const reset = () => { setForm(blank()); setEditing(null) }
+  const [file, setFile] = useState<File | null>(null)
+  const [fileKey, setFileKey] = useState(0) // changing the key clears the file input
+  const reset = () => { setForm(blank()); setEditing(null); setFile(null); setFileKey(k => k + 1) }
 
   async function save(e: FormEvent) {
     e.preventDefault()
-    const row = { ...form, description: form.description.trim() }
+    const row: ReturnType<typeof blank> & { image_path?: string } = { ...form, description: form.description.trim() }
     if (!row.user_id || !row.description) return setMsg('Pick a person and describe the FA.')
     setBusy(true)
+    try { if (file) row.image_path = await upload(file, (await supabase.auth.getUser()).data.user!.id) }
+    catch (err) { setBusy(false); return setMsg((err as Error).message) }
     const { error } = editing
       ? await supabase.from('fa_entries').update(row).eq('id', editing).select().single()
       : await supabase.from('fa_entries').insert(row)
@@ -45,6 +50,7 @@ export default function Admin({ members, entries, reload }: Data) {
       <label>What happened?<textarea required maxLength={500} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></label>
       <label>Severity: {form.severity}/10<input type="range" min="1" max="10" step="1" value={form.severity} onChange={e => setForm({ ...form, severity: Number(e.target.value) })} /></label>
       <label>Date<input type="date" required max={today()} value={form.incident_date} onChange={e => setForm({ ...form, incident_date: e.target.value })} /></label>
+      <label>Picture (optional)<input key={fileKey} type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
       <button disabled={busy}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Register FA'}</button>
       {editing && <button type="button" onClick={reset}>Cancel</button>}
     </form>

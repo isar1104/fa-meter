@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { Entry, Member } from './lib'
+import { Photo } from './images'
 
 export const Avatar = ({ m }: { m: Member }) => m.avatar_url
   ? <img className="avatar" src={m.avatar_url} alt="" referrerPolicy="no-referrer" />
@@ -28,7 +29,7 @@ export const FaList = ({ entries, members }: { entries: Entry[]; members: Member
   if (!entries.length) return <p className="card">No FAs yet. Suspiciously clean.</p>
   return <>{entries.map(e => <article className="card" key={e.id}>
     <strong>{e.severity}/10</strong>
-    <div><Link to={`/members/${e.user_id}`}>{name(e.user_id)}</Link><p>{e.description}</p>
+    <div><Link to={`/members/${e.user_id}`}>{name(e.user_id)}</Link><p>{e.description}</p><Photo path={e.image_path} />
       <small>{e.incident_date} · logged by {name(e.submitted_by)}</small></div>
   </article>)}</>
 }
