@@ -9,7 +9,8 @@ export default function Profile({ members, entries }: Data) {
   return <>
     <header className="card"><Avatar m={m} /><h1>{m.full_name}</h1></header>
     <section className="card hero"><Meter value={m.total} max={members[0].total} />
-      <p>Rank #{m.position} · {m.fa_count} FAs · average {m.average} · worst {m.worst || '–'}</p></section>
+      <dl className="stats">{([['Rank', `#${m.position}`], ['FAs', m.fa_count], ['Average', m.average], ['Worst', m.worst || '–']] as const)
+        .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
     <h2>Rap sheet</h2><FaList members={members} entries={entries.filter(e => e.user_id === m.id)} />
   </>
 }

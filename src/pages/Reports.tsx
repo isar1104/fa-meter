@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase, type Data, type Report } from '../lib'
-import { Avatar } from '../components'
+import { Avatar, FileDrop, SeveritySlider, Thumb, useConfirm } from '../components'
 import { Photo, upload } from '../images'
 
 export default function Reports({ me, isAdmin, members, entries, reports, reload }: Data) {
@@ -9,6 +9,7 @@ export default function Reports({ me, isAdmin, members, entries, reports, reload
   const [text, setText] = useState('')
   const [severity, setSeverity] = useState(5)
   const [file, setFile] = useState<File | null>(null)
+  const [ask, popup] = useConfirm()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const mine = entries.filter(e => e.user_id === me.id && !reports.some(r => r.entry_id === e.id))
@@ -41,10 +42,12 @@ export default function Reports({ me, isAdmin, members, entries, reports, reload
     run(supabase.from('votes').upsert({ report_id: r.id, voter_id: me.id, up, severity: sev }))
 
   return <>
+    {popup}
     <h1>Reports</h1>
     <form className="card" onSubmit={submit}>
-      <div>{[false, true].map(a => <button type="button" key={String(a)} className={a === appeal ? '' : 'ghost'}
+      <div className={appeal ? 'seg right' : 'seg'}>{[false, true].map(a => <button type="button" key={String(a)} className={a === appeal ? 'on' : ''}
         onClick={() => { setAppeal(a); setTarget('') }}>{a ? 'Appeal my FA' : 'Report an FA'}</button>)}</div>
+      <div className="swap" key={String(appeal)}>
       <select required value={target} onChange={e => setTarget(e.target.value)}>
         <option value="">{appeal ? 'Which FA?' : 'Who did it?'}</option>
         {appeal ? mine.map(x => <option key={x.id} value={x.id}>{x.severity}/10: {x.description}</option>)
@@ -52,7 +55,8 @@ export default function Reports({ me, isAdmin, members, entries, reports, reload
       </select>
       <textarea required maxLength={500} placeholder={appeal ? 'Your argument' : 'What happened?'} value={text} onChange={e => setText(e.target.value)} />
       {!appeal && <label>Severity: {severity}/10<input type="range" min="1" max="10" value={severity} onChange={e => setSeverity(Number(e.target.value))} /></label>}
-      <label>Picture (optional, max 5 MB)<input type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
+      </div>
+      <FileDrop file={file} onPick={setFile} />
       <button disabled={busy}>{busy ? 'Posting…' : 'Post'}</button>
     </form>
     {msg && <p className="card" role="alert">{msg}</p>}
@@ -69,20 +73,23 @@ export default function Reports({ me, isAdmin, members, entries, reports, reload
       return <article className="card post" key={r.id}>
         <div className="row">{person && <Avatar m={person} />}<div>
           <b>{r.kind === 'appeal' ? `${person?.full_name} appeals an FA` : `${person?.full_name} has been reported`}</b><br />
-          <small>by {author?.full_name} · {new Date(r.created_at).toLocaleDateString()} · {r.status}</small></div></div>
+          <small>by {author?.full_name}, {new Date(r.created_at).toLocaleDateString()}</small></div>
+          <span className={`status ${r.status}`}>{r.status === 'open' ? 'Open' : r.status === 'approved' ? 'Upheld' : 'Dismissed'}</span></div>
         {fa && <small>Appealing: “{fa.description}” ({fa.severity}/10)</small>}
         <p>{r.description}</p>
         <Photo path={r.image_path} />
-        <small>{ups} in favour · {r.votes.length - ups} against
-          {r.kind === 'report' && ` · proposed ${r.severity}/10 · voters' average ${avg}`}</small>
+        <div className={r.votes.length ? 'split voted' : 'split'} role="img" aria-label={`${ups} in favour, ${r.votes.length - ups} against`}>
+          <i style={{ width: `${r.votes.length ? (ups / r.votes.length) * 100 : 0}%` }} /></div>
+        <small>{ups} in favour, {r.votes.length - ups} against.
+          {r.kind === 'report' && ` Proposed ${r.severity}/10, voters' average ${avg}.`}</small>
+        {canVote && r.kind === 'report' && (my
+          ? <SeveritySlider saved={my.severity} start={r.severity ?? 5} onSave={n => vote(r, my.up, n)} />
+          : <small>Vote with a thumb to rate the severity.</small>)}
         <div>
-          <button disabled={!canVote} className={my?.up === true ? '' : 'ghost'} onClick={() => vote(r, true, my?.severity ?? null)}>👍 {ups}</button>
-          <button disabled={!canVote} className={my?.up === false ? '' : 'ghost'} onClick={() => vote(r, false, my?.severity ?? null)}>👎 {r.votes.length - ups}</button>
-          {canVote && r.kind === 'report' && my && <select className="small" value={my.severity ?? ''} onChange={e => vote(r, my.up, Number(e.target.value) || null)}>
-            <option value="">Your severity?</option>
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => <option key={n} value={n}>{n}/10</option>)}</select>}
-          {isAdmin && r.status === 'open' && <button onClick={() => window.confirm('Close voting and apply the result?') && run(supabase.rpc('resolve_report', { rid: r.id }))}>Close vote</button>}
-          {isAdmin && <button className="ghost" onClick={() => window.confirm('Delete this post?') && run(supabase.from('reports').delete().eq('id', r.id))}>Delete</button>}
+          <button disabled={!canVote} className={my?.up === true ? '' : 'ghost'} aria-label="Vote in favour" onClick={() => vote(r, true, my?.severity ?? null)}><Thumb />{ups}</button>
+          <button disabled={!canVote} className={my?.up === false ? '' : 'ghost'} aria-label="Vote against" onClick={() => vote(r, false, my?.severity ?? null)}><Thumb down />{r.votes.length - ups}</button>
+          {isAdmin && r.status === 'open' && <button onClick={() => ask({ title: 'Close voting?', text: 'The result is applied to the leaderboard and voting cannot reopen.', ok: 'Close vote' }).then(async yes => { if (yes) await run(supabase.rpc('resolve_report', { rid: r.id })) })}>Close vote</button>}
+          {isAdmin && <button className="ghost" onClick={() => ask({ title: 'Delete this post?', text: 'The post and its votes are removed for everyone.', ok: 'Delete post' }).then(async yes => { if (yes) await run(supabase.from('reports').delete().eq('id', r.id)) })}>Delete</button>}
         </div>
       </article>
     })}

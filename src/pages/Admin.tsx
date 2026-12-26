@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { FileDrop, useConfirm } from '../components'
 import { upload } from '../images'
 import { supabase, type Data, type Entry } from '../lib'
 
@@ -8,11 +9,11 @@ const blank = () => ({ user_id: '', description: '', severity: 5, incident_date:
 export default function Admin({ members, entries, reload }: Data) {
   const [form, setForm] = useState(blank)
   const [editing, setEditing] = useState<string | null>(null)
+  const [ask, popup] = useConfirm()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [file, setFile] = useState<File | null>(null)
-  const [fileKey, setFileKey] = useState(0) // changing the key clears the file input
-  const reset = () => { setForm(blank()); setEditing(null); setFile(null); setFileKey(k => k + 1) }
+  const reset = () => { setForm(blank()); setEditing(null); setFile(null) }
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -26,13 +27,13 @@ export default function Admin({ members, entries, reload }: Data) {
       : await supabase.from('fa_entries').insert(row)
     setBusy(false)
     if (error) return setMsg(error.message)
-    setMsg(editing ? '✅ FA updated' : '✅ FA registered'); reset(); await reload()
+    setMsg(editing ? 'FA updated' : 'FA registered'); reset(); await reload()
   }
 
   async function remove(id: string) {
-    if (!window.confirm('Delete this FA?')) return
+    if (!await ask({ title: 'Delete this FA?', text: 'Its points come off the leaderboard. This cannot be undone.', ok: 'Delete FA' })) return
     const { error } = await supabase.from('fa_entries').delete().eq('id', id).select().single()
-    setMsg(error ? error.message : '🗑️ FA deleted')
+    setMsg(error ? error.message : 'FA deleted')
     if (!error) { if (editing === id) reset(); await reload() }
   }
 
@@ -41,6 +42,7 @@ export default function Admin({ members, entries, reload }: Data) {
   }
 
   return <>
+    {popup}
     <h1>{editing ? 'Edit FA' : 'Register an FA'}</h1>
     {msg && <p className="card" role="status">{msg}</p>}
     {/* React concept: controlled inputs, where state is the source of truth */}
@@ -50,7 +52,7 @@ export default function Admin({ members, entries, reload }: Data) {
       <label>What happened?<textarea required maxLength={500} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></label>
       <label>Severity: {form.severity}/10<input type="range" min="1" max="10" step="1" value={form.severity} onChange={e => setForm({ ...form, severity: Number(e.target.value) })} /></label>
       <label>Date<input type="date" required max={today()} value={form.incident_date} onChange={e => setForm({ ...form, incident_date: e.target.value })} /></label>
-      <label>Picture (optional)<input key={fileKey} type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
+      <FileDrop file={file} onPick={setFile} />
       <button disabled={busy}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Register FA'}</button>
       {editing && <button type="button" onClick={reset}>Cancel</button>}
     </form>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, type Data, type Entry, type Member, type Report } from './lib'
+import { HistoryLog } from './components'
 import Dashboard from './pages/Dashboard'
 import Leaderboard from './pages/Leaderboard'
 import Profile from './pages/Profile'
@@ -55,14 +56,15 @@ export default function App() {
     <nav><b>FA<span>METER</span></b>
       <NavLink to="/">Home</NavLink><NavLink to="/leaderboard">Leaderboard</NavLink><NavLink to="/reports">Reports</NavLink>
       {data.isAdmin && <NavLink to="/admin">Register an FA</NavLink>}
+      <HistoryLog entries={data.entries} members={data.members} />
       <button onClick={logout}>Log out</button></nav>
-    <main><Routes>
+    <main><div className="page" key={path}><Routes>
       <Route path="/" element={<Dashboard {...all} />} />
       <Route path="/leaderboard" element={<Leaderboard {...all} />} />
       <Route path="/members/:id" element={<Profile {...all} />} />
       <Route path="/reports" element={<Reports {...all} />} />
       <Route path="/admin" element={data.isAdmin ? <Admin {...all} /> : <p>Admins only.</p>} />
       <Route path="*" element={<p>Page not found.</p>} />
-    </Routes></main>
+    </Routes></div></main>
   </>
 }
